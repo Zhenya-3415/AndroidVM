@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Разделитель строк как в iOS: тонкая линия, начинается от текста (после значка 24dp + отступы) -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:insetLeft="56dp">
+    <shape>
+        <size android:height="0.5dp" />
+        <solid android:color="@color/separator" />
+    </shape>
+</inset>

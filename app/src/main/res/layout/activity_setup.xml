@@ -1,0 +1,250 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/setup_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/screen_background"
+    android:orientation="vertical">
+
+    <TextView
+        android:id="@+id/setup_title"
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:gravity="center"
+        android:textColor="@color/title_text"
+        android:textSize="20sp"
+        android:textStyle="bold" />
+
+    <LinearLayout
+        android:id="@+id/setup_dots"
+        android:layout_width="match_parent"
+        android:layout_height="12dp"
+        android:gravity="center"
+        android:orientation="horizontal" />
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true">
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:paddingStart="12dp"
+            android:paddingTop="12dp"
+            android:paddingEnd="12dp">
+
+            <!-- Шаг 0: приветствие с анимацией и выбор языка -->
+            <LinearLayout
+                android:id="@+id/step_welcome"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center_vertical"
+                android:orientation="vertical">
+
+                <ru.zhenya3415.androidvm.SetupAnimView
+                    android:id="@+id/anim_welcome"
+                    android:layout_width="match_parent"
+                    android:layout_height="260dp"
+                    android:importantForAccessibility="no" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:text="@string/setup_welcome_title"
+                    android:textColor="@color/title_text"
+                    android:textSize="28sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    style="@style/PrefSummary"
+                    android:layout_width="match_parent"
+                    android:layout_marginStart="16dp"
+                    android:layout_marginTop="10dp"
+                    android:layout_marginEnd="16dp"
+                    android:gravity="center"
+                    android:text="@string/setup_welcome_text" />
+
+                <LinearLayout
+                    style="@style/PrefCard"
+                    android:layout_marginTop="24dp">
+                    <LinearLayout android:id="@+id/row_language" style="@style/PrefRow">
+                        <ImageView
+                            style="@style/PrefIcon"
+                            android:src="@drawable/ic_language" />
+                        <LinearLayout style="@style/PrefTexts">
+                            <TextView style="@style/PrefTitle" android:text="@string/settings_language" />
+                        </LinearLayout>
+                        <TextView android:id="@+id/language_value" style="@style/PrefValue" />
+                        <ImageView
+                            style="@style/PrefEndIcon"
+                            android:src="@drawable/ic_unfold" />
+                    </LinearLayout>
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- Шаг 1: тема и стиль -->
+            <LinearLayout
+                android:id="@+id/step_theme"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <include layout="@layout/view_theme_rows" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/step_permissions"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <TextView
+                    style="@style/PrefSummary"
+                    android:layout_marginStart="16dp"
+                    android:layout_marginEnd="16dp"
+                    android:layout_marginBottom="10dp"
+                    android:text="@string/setup_permissions_note" />
+
+                <include layout="@layout/view_permission_rows" />
+            </LinearLayout>
+
+            <!-- Шаг 3: обновления -->
+            <LinearLayout
+                android:id="@+id/step_update"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/card_update"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="12dp"
+                    android:background="@drawable/card_update_background"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:padding="24dp"
+                    android:textColor="@color/title_text"
+                    android:textSize="16sp"
+                    android:visibility="gone" />
+
+                <LinearLayout style="@style/PrefCard">
+                    <LinearLayout android:id="@+id/row_update_channel" style="@style/PrefRow">
+                        <ImageView
+                            style="@style/PrefIcon"
+                            android:src="@drawable/ic_channel" />
+                        <LinearLayout style="@style/PrefTexts">
+                            <TextView style="@style/PrefTitle" android:text="@string/settings_update_channel" />
+                        </LinearLayout>
+                        <TextView android:id="@+id/update_channel_value" style="@style/PrefValue" />
+                        <ImageView
+                            style="@style/PrefEndIcon"
+                            android:src="@drawable/ic_unfold" />
+                    </LinearLayout>
+                    <LinearLayout android:id="@+id/row_setup_check" style="@style/PrefRow">
+                        <ImageView
+                            style="@style/PrefIcon"
+                            android:src="@drawable/ic_update" />
+                        <LinearLayout style="@style/PrefTexts">
+                            <TextView style="@style/PrefTitle" android:text="@string/settings_check_updates_now" />
+                            <TextView android:id="@+id/setup_check_value" style="@style/PrefSummary" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </LinearLayout>
+
+                <TextView
+                    style="@style/PrefSummary"
+                    android:layout_marginStart="16dp"
+                    android:layout_marginTop="10dp"
+                    android:layout_marginEnd="16dp"
+                    android:text="@string/setup_updates_note" />
+            </LinearLayout>
+
+            <!-- Последний шаг: готово -->
+            <LinearLayout
+                android:id="@+id/step_done"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center_vertical"
+                android:orientation="vertical">
+
+                <ru.zhenya3415.androidvm.SetupAnimView
+                    android:id="@+id/anim_done"
+                    android:layout_width="match_parent"
+                    android:layout_height="260dp"
+                    android:importantForAccessibility="no" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:text="@string/setup_done_title"
+                    android:textColor="@color/title_text"
+                    android:textSize="28sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    style="@style/PrefSummary"
+                    android:layout_width="match_parent"
+                    android:layout_marginStart="16dp"
+                    android:layout_marginTop="10dp"
+                    android:layout_marginEnd="16dp"
+                    android:gravity="center"
+                    android:text="@string/setup_done_text" />
+            </LinearLayout>
+        </FrameLayout>
+    </ScrollView>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:paddingStart="16dp"
+        android:paddingTop="8dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="16dp">
+
+        <TextView
+            android:id="@+id/setup_back"
+            android:layout_width="0dp"
+            android:layout_height="56dp"
+            android:layout_marginEnd="12dp"
+            android:layout_weight="1"
+            android:background="@drawable/button_tonal"
+            android:clickable="true"
+            android:drawableStart="@drawable/ic_arrow_back"
+            android:drawablePadding="8dp"
+            android:drawableTint="@color/dock_active"
+            android:focusable="true"
+            android:gravity="center"
+            android:paddingStart="20dp"
+            android:paddingEnd="24dp"
+            android:text="@string/back"
+            android:textColor="@color/dock_active"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/setup_next"
+            android:layout_width="0dp"
+            android:layout_height="56dp"
+            android:layout_weight="1.6"
+            android:background="@drawable/button_gradient"
+            android:clickable="true"
+            android:drawableEnd="@drawable/ic_chevron_right"
+            android:drawablePadding="8dp"
+            android:drawableTint="#FFFFFF"
+            android:elevation="4dp"
+            android:focusable="true"
+            android:gravity="center"
+            android:paddingStart="24dp"
+            android:paddingEnd="20dp"
+            android:text="@string/setup_next"
+            android:textColor="#FFFFFF"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+</LinearLayout>

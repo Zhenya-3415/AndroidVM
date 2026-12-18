@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="screen_background">#F2F2F7</color>
+    <color name="dock_surface">#FFFFFF</color>
+    <color name="dock_stroke">#1A000000</color>
+    <color name="dock_pill">#1F007AFF</color>
+    <color name="dock_active">#007AFF</color>
+    <color name="dock_inactive">#6E6E73</color>
+    <color name="title_text">#000000</color>
+    <color name="card_surface">#FFFFFF</color>
+    <color name="card_status_surface">#DFFAE4</color>
+    <color name="card_unsupported_surface">#FFE2E0</color>
+    <color name="card_partial_surface">#FFF1CC</color>
+    <color name="popup_surface">#FFFFFF</color>
+    <color name="switch_on">#007AFF</color>
+    <color name="switch_off">#D1D1D6</color>
+    <color name="card_update_surface">#CAC4D0</color>
+    <color name="row_pressed">#1A000000</color>
+    <!-- Ползунок (как Miuix Slider в KernelSU) -->
+    <color name="slider_track">#E6E6EB</color>
+    <color name="slider_fill">@color/dock_active</color>
+    <color name="slider_thumb">#FFFFFF</color>
+    <color name="slider_dot_on_fill">#80FFFFFF</color>
+    <color name="slider_dot_on_track">#33000000</color>
+    <!-- Опасные действия: сброс и удаление -->
+    <!-- Разделители списка, как в iOS (0.5pt, 29% серого) -->
+    <color name="separator">#4A3C3C43</color>
+    <color name="danger">#FF3B30</color>
+</resources>

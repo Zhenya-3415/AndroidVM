@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <!-- Все разрешения необязательны: без них приложение работает в ограниченном режиме -->
+    <LinearLayout style="@style/PrefCard">
+        <LinearLayout android:id="@+id/row_root" style="@style/PrefRow">
+            <LinearLayout style="@style/PrefTexts">
+                <TextView style="@style/PrefTitle" android:text="@string/setup_root_access" />
+                <TextView style="@style/PrefSummary" android:text="@string/setup_root_summary" />
+            </LinearLayout>
+            <TextView android:id="@+id/root_value" style="@style/PrefValue" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/row_notifications" style="@style/PrefRow">
+            <LinearLayout style="@style/PrefTexts">
+                <TextView style="@style/PrefTitle" android:text="@string/perm_notifications" />
+                <TextView style="@style/PrefSummary" android:text="@string/perm_notifications_summary" />
+            </LinearLayout>
+            <TextView android:id="@+id/notifications_value" style="@style/PrefValue" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/row_battery" style="@style/PrefRow">
+            <LinearLayout style="@style/PrefTexts">
+                <TextView style="@style/PrefTitle" android:text="@string/perm_battery" />
+                <TextView style="@style/PrefSummary" android:text="@string/perm_battery_summary" />
+            </LinearLayout>
+            <TextView android:id="@+id/battery_value" style="@style/PrefValue" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/row_storage" style="@style/PrefRow">
+            <LinearLayout style="@style/PrefTexts">
+                <TextView style="@style/PrefTitle" android:text="@string/setup_storage" />
+                <TextView style="@style/PrefSummary" android:text="@string/setup_storage_summary" />
+            </LinearLayout>
+            <TextView android:id="@+id/storage_value" style="@style/PrefValue" />
+        </LinearLayout>
+        <LinearLayout android:id="@+id/row_install" style="@style/PrefRow">
+            <LinearLayout style="@style/PrefTexts">
+                <TextView style="@style/PrefTitle" android:text="@string/setup_install" />
+                <TextView style="@style/PrefSummary" android:text="@string/setup_install_summary" />
+            </LinearLayout>
+            <TextView android:id="@+id/install_value" style="@style/PrefValue" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- Что делать с root: подсказка видна, только пока он не выдан -->
+    <TextView
+        android:id="@+id/perm_root_hint"
+        style="@style/PrefSummary"
+        android:layout_marginStart="16dp"
+        android:layout_marginTop="10dp"
+        android:layout_marginEnd="16dp"
+        android:visibility="gone" />
+</LinearLayout>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="card_status_height">110dp</dimen>
+    <dimen name="card_info_height">230dp</dimen>
+    <dimen name="slider_height">32dp</dimen>
+</resources>

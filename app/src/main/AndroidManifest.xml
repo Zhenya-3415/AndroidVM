@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Проверка обновлений через GitHub -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- Установка скачанного обновления -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
+    <!-- Работа без ограничений батареи: чтобы система не остановила менеджер в фоне -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+
+    <!-- Напоминание об отложенном обновлении в уведомлениях и его восстановление после перезагрузки -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
+    <!-- Обязательный доступ: краш-отчёты в /sdcard/AVM/crash-reports и логи в /sdcard/AVM/logs -->
+    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" />
+
+    <!-- Менеджеры root: чтобы определить решение и открыть его -->
+    <queries>
+        <package android:name="com.topjohnwu.magisk" />
+        <package android:name="me.weishu.kernelsu" />
+        <package android:name="com.rifsxd.ksunext" />
+        <package android:name="com.sukisu.nova" />
+        <package android:name="com.sukisu.nova.pr" />
+        <package android:name="com.sukisu.ultra" />
+        <package android:name="com.sukisu.ultra.pr" />
+        <package android:name="me.bmax.apatch" />
+    </queries>
+
+    <application
+        android:name=".AvmApp"
+        android:allowBackup="false"
+        android:label="@string/app_name"
+        android:theme="@style/Theme.AndroidVM">
+
+        <meta-data
+            android:name="author"
+            android:value="@Zhenya3415 (TG)" />
+
+        <provider
+            android:name=".LogProvider"
+            android:authorities="${applicationId}.logs"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <receiver
+            android:name=".UpdateReminderReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".BootReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+
+        <activity
+            android:name=".SetupActivity"
+            android:exported="false" />
+    </application>
+</manifest>

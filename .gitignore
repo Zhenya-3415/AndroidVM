@@ -1,0 +1,26 @@
+.gradle/
+.kotlin/
+build/
+local.properties
+.idea/
+*.iml
+.cxx/
+keys/
+
+# Подпись APK: ключи и пароли никогда не попадают в репозиторий
+keys/
+signing/
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.b64
+keystore.properties
+AVM_*.txt
+
+# Сборки
+*.apk
+*.aab
+.externalNativeBuild/
+.DS_Store

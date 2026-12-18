@@ -1,0 +1,294 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+# Новый запуск для той же ветки отменяет предыдущий (теги не отменяем)
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  NDK_VERSION: "31.0.16996043"
+  CMAKE_VERSION: "3.22.1"
+
+jobs:
+  native-tests:
+    name: Native core tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write   # нужен только для комментария с логом при падении
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Guard - no signing keys in the repository
+        run: |
+          if git ls-files | grep -iE '\.(jks|keystore|p12|pfx|pem|b64)$|(^|/)keystore\.properties$'; then
+            echo "::error::Signing keys or passwords are tracked by git. Remove them and rotate the key"
+            exit 1
+          fi
+
+      - name: Install toolchain
+        run: |
+          sudo apt-get update 2>&1 | tee -a "$RUNNER_TEMP/ci.log"
+          sudo apt-get install -y cmake ninja-build g++ zlib1g-dev 2>&1 | tee -a "$RUNNER_TEMP/ci.log"
+
+      - name: Build and run tests
+        run: |
+          cd app/src/main/cpp
+          cmake -S . -B /tmp/avm-build -DAVM_BUILD_TESTS=ON -G Ninja 2>&1 | tee -a "$RUNNER_TEMP/ci.log"
+          cmake --build /tmp/avm-build 2>&1 | tee -a "$RUNNER_TEMP/ci.log"
+          /tmp/avm-build/avm_tests 2>&1 | tee -a "$RUNNER_TEMP/ci.log"
+          /tmp/avm-build/avm_stress 2>&1 | tee -a "$RUNNER_TEMP/ci.log"
+
+      - name: Post log on failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tail -c 30000 "$RUNNER_TEMP/ci.log" > "$RUNNER_TEMP/tail.log" || true
+          python3 - << 'PY'
+          import json, os
+          t = open(os.environ["RUNNER_TEMP"] + "/tail.log", errors="replace").read()
+          json.dump({"body": "native-tests log tail:\n```\n" + t + "\n```"}, open(os.environ["RUNNER_TEMP"] + "/c.json", "w"))
+          PY
+          curl -s -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/commits/${GITHUB_SHA}/comments" \
+            -d @"$RUNNER_TEMP/c.json" > /dev/null
+
+  native-sanitizers:
+    name: Native core (ASan, UBSan, TSan)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y cmake ninja-build clang zlib1g-dev
+
+      - name: ASan + UBSan (unit and stress)
+        run: |
+          cd app/src/main/cpp
+          F="-fsanitize=address,undefined -fno-sanitize-recover=undefined -fno-omit-frame-pointer"
+          cmake -S . -B /tmp/asan -DAVM_BUILD_TESTS=ON -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_CXX_FLAGS="$F" -DCMAKE_EXE_LINKER_FLAGS="$F"
+          cmake --build /tmp/asan
+          /tmp/asan/avm_tests
+          /tmp/asan/avm_stress
+
+      # Стресс-набор под TSan не гоняем: кольцо логгера сознательно lock-free (нужно из обработчика сигнала)
+      - name: TSan (unit)
+        run: |
+          cd app/src/main/cpp
+          F="-fsanitize=thread -fno-omit-frame-pointer"
+          cmake -S . -B /tmp/tsan -DAVM_BUILD_TESTS=ON -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_CXX_FLAGS="$F" -DCMAKE_EXE_LINKER_FLAGS="$F"
+          cmake --build /tmp/tsan
+          TSAN_OPTIONS=halt_on_error=1 /tmp/tsan/avm_tests
+
+  apk:
+    name: Build APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write   # нужен только для комментария с логом при падении
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Validate Gradle wrapper
+        uses: gradle/actions/wrapper-validation@v5
+
+      # Android SDK уже установлен на раннерах GitHub ($ANDROID_HOME), отдельный setup-android не нужен
+      - name: Install NDK, CMake and platform
+        run: |
+          echo "ANDROID_HOME=${ANDROID_HOME:-unset}"
+          SDKM=$(ls "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | head -n1)
+          echo "sdkmanager=$SDKM"
+          yes | "$SDKM" --licenses > /dev/null || true
+          echo "Preinstalled NDK: $(ls "$ANDROID_HOME/ndk" 2>/dev/null | tr '\n' ' ')" | tee -a "$RUNNER_TEMP/ci.log"
+          echo "Available NDK/CMake (all channels):" | tee -a "$RUNNER_TEMP/ci.log"
+          "$SDKM" --list --channel=3 2>/dev/null | grep -E '(ndk;|cmake;)' | sort -u | tee -a "$RUNNER_TEMP/ci.log" || true
+          # channel=3 открывает и предварительные версии NDK
+          "$SDKM" --channel=3 "ndk;${NDK_VERSION}" "cmake;${CMAKE_VERSION}" "platforms;android-36" 2>&1 | tee -a "$RUNNER_TEMP/ci.log"
+
+      - name: Set up Gradle (cache)
+        uses: gradle/actions/setup-gradle@v5
+
+      # Секреты подписи: AVM_KEYSTORE_BASE64, AVM_KEYSTORE_PASSWORD, AVM_KEY_ALIAS, AVM_KEY_PASSWORD.
+      # В PR из форков секретов нет: тогда собирается debug-APK. Один и тот же ключ у всех релизов нужен,
+      # чтобы обновление поверх установленной версии проходило (подпись должна совпадать)
+      - name: Prepare release signing
+        id: signing
+        env:
+          KEYSTORE_B64: ${{ secrets.AVM_KEYSTORE_BASE64 }}
+          STORE_PASS: ${{ secrets.AVM_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.AVM_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.AVM_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$STORE_PASS" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASS" ]; then
+            KS="$RUNNER_TEMP/avm-release.jks"
+            printf '%s' "$KEYSTORE_B64" | base64 -d > "$KS"
+            chmod 600 "$KS"
+            echo "mode=release" >> "$GITHUB_OUTPUT"
+            echo "keystore=$KS" >> "$GITHUB_OUTPUT"
+          else
+            echo "mode=debug" >> "$GITHUB_OUTPUT"
+            echo "::notice::Signing secrets are not available: building a debug APK (it cannot be published as a release)"
+          fi
+
+      - name: Build APK
+        env:
+          AVM_KEYSTORE_FILE: ${{ steps.signing.outputs.keystore }}
+          AVM_KEYSTORE_PASSWORD: ${{ secrets.AVM_KEYSTORE_PASSWORD }}
+          AVM_KEY_ALIAS: ${{ secrets.AVM_KEY_ALIAS }}
+          AVM_KEY_PASSWORD: ${{ secrets.AVM_KEY_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          if [ "${{ steps.signing.outputs.mode }}" = "release" ]; then TASK=assembleRelease; else TASK=assembleDebug; fi
+          ./gradlew "$TASK" --stacktrace 2>&1 | tee -a "$RUNNER_TEMP/ci.log"
+
+      - name: Verify signature
+        if: steps.signing.outputs.mode == 'release'
+        env:
+          EXPECTED_SHA256: ${{ vars.AVM_CERT_SHA256 }}
+        run: |
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n1)
+          APK=$(ls app/build/outputs/apk/release/*.apk | head -n1)
+          "$APKSIGNER" verify --verbose --print-certs "$APK" | tee "$RUNNER_TEMP/cert.txt"
+          ACTUAL=$(grep -oP 'certificate SHA-256 digest: \K[0-9a-f]+' "$RUNNER_TEMP/cert.txt" | head -n1)
+          echo "Signing certificate SHA-256: $ACTUAL"
+          # Если задана переменная репозитория AVM_CERT_SHA256, APK с другим ключом не выпускается:
+          # такой APK не смог бы обновить уже установленное приложение
+          if [ -n "$EXPECTED_SHA256" ] && [ "${EXPECTED_SHA256,,}" != "$ACTUAL" ]; then
+            echo "::error::APK is signed with an unexpected key (expected $EXPECTED_SHA256)"
+            exit 1
+          fi
+
+      - name: Rename APK
+        id: apk
+        run: |
+          VERSION=$(grep -oP 'val name = "\K[^"]+' app/build.gradle.kts)
+          if [ "${{ steps.signing.outputs.mode }}" = "release" ]; then
+            SRC=$(ls app/build/outputs/apk/release/*.apk | head -n1)
+            KIND=signed
+            DST="AndroidVM-${VERSION}-arm64.apk"
+          else
+            SRC=$(ls app/build/outputs/apk/debug/*.apk | head -n1)
+            KIND=debug
+            DST="AndroidVM-${VERSION}-debug.apk"
+          fi
+          cp "$SRC" "$DST"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "kind=$KIND" >> "$GITHUB_OUTPUT"
+          echo "file=$DST" >> "$GITHUB_OUTPUT"
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: AndroidVM-${{ steps.apk.outputs.version }}-${{ steps.apk.outputs.kind }}
+          path: ${{ steps.apk.outputs.file }}
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Remove keystore
+        if: always()
+        run: rm -f "$RUNNER_TEMP/avm-release.jks"
+
+      - name: Post log on failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tail -c 30000 "$RUNNER_TEMP/ci.log" > "$RUNNER_TEMP/tail.log" || true
+          python3 - << 'PY'
+          import json, os
+          t = open(os.environ["RUNNER_TEMP"] + "/tail.log", errors="replace").read()
+          json.dump({"body": "apk log tail:\n```\n" + t + "\n```"}, open(os.environ["RUNNER_TEMP"] + "/c.json", "w"))
+          PY
+          curl -s -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${GITHUB_REPOSITORY}/commits/${GITHUB_SHA}/comments" \
+            -d @"$RUNNER_TEMP/c.json" > /dev/null
+
+  release:
+    name: GitHub Release
+    # Тег v* (строгая проверка) ИЛИ пуш в main: релиз выходит сам, если для versionName ещё нет релиза
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    needs: [native-tests, native-sanitizers, apk]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Resolve version and tag
+        id: ver
+        run: |
+          VERSION=$(grep -oP 'val name = "\K[^"]+' app/build.gradle.kts)
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            if [ "v$VERSION" != "$GITHUB_REF_NAME" ]; then
+              echo "::error::Tag '$GITHUB_REF_NAME' does not match versionName '$VERSION'"
+              exit 1
+            fi
+            echo "go=true" >> "$GITHUB_OUTPUT"
+          elif gh release view "v$VERSION" >/dev/null 2>&1; then
+            echo "::notice::Release v$VERSION already exists - bump versionName in app/build.gradle.kts to publish a new one"
+            echo "go=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "go=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/download-artifact@v8
+        if: steps.ver.outputs.go == 'true'
+        with:
+          pattern: AndroidVM-*
+          path: dist
+          merge-multiple: true
+
+      - name: Require a release-signed APK
+        id: sign
+        if: steps.ver.outputs.go == 'true'
+        run: |
+          # Debug-APK подписан случайным ключом раннера: он не обновит установленное приложение
+          if ! ls dist/*-arm64.apk >/dev/null 2>&1; then
+            if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+              echo "::error::No release-signed APK. Set the AVM_* signing secrets in the repository settings"
+              exit 1
+            fi
+            echo "::notice::No signing secrets - auto-release skipped (see docs/RELEASING.md)"
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          rm -f dist/*-debug.apk
+          echo "ok=true" >> "$GITHUB_OUTPUT"
+
+      - name: Create release
+        if: steps.ver.outputs.go == 'true' && steps.sign.outputs.ok == 'true'
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ steps.ver.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          files: dist/*.apk
+          generate_release_notes: true
+          # Бета-версии (-bN) помечаются как предварительные
+          prerelease: ${{ contains(steps.ver.outputs.version, '-b') }}

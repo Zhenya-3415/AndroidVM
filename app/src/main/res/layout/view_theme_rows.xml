@@ -1,0 +1,174 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <!-- Графика интерфейса: пресеты Низкая / Средняя / Высокая / Максимальная -->
+    <LinearLayout
+        style="@style/PrefCard"
+        android:layout_marginTop="12dp">
+
+        <LinearLayout
+            android:id="@+id/row_graphics"
+            style="@style/PrefRow">
+
+            <ImageView
+                style="@style/PrefIcon"
+                android:src="@drawable/ic_palette" />
+
+            <LinearLayout style="@style/PrefTexts">
+
+                <TextView
+                    style="@style/PrefTitle"
+                    android:text="@string/settings_graphics" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/graphics_value"
+                style="@style/PrefValue" />
+
+            <ImageView
+                style="@style/PrefEndIcon"
+                android:src="@drawable/ic_unfold" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- Тема: Система / Светлая / Тёмная -->
+    <LinearLayout
+        style="@style/PrefCard"
+        android:layout_marginTop="12dp">
+
+        <LinearLayout
+            android:id="@+id/row_theme_mode"
+            style="@style/PrefRow">
+
+            <ImageView
+                style="@style/PrefIcon"
+                android:src="@drawable/ic_contrast" />
+
+            <LinearLayout style="@style/PrefTexts">
+
+                <TextView
+                    style="@style/PrefTitle"
+                    android:text="@string/settings_theme" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/theme_mode_value"
+                style="@style/PrefValue" />
+
+            <ImageView
+                style="@style/PrefEndIcon"
+                android:src="@drawable/ic_unfold" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/card_style"
+        style="@style/PrefCard"
+        android:layout_marginTop="12dp">
+
+        <LinearLayout
+            android:id="@+id/row_blur"
+            style="@style/PrefRow">
+
+            <ImageView
+                style="@style/PrefIcon"
+                android:src="@drawable/ic_blur" />
+
+            <LinearLayout style="@style/PrefTexts">
+
+                <TextView
+                    style="@style/PrefTitle"
+                    android:text="@string/settings_blur" />
+            </LinearLayout>
+
+            <ru.zhenya3415.androidvm.IosSwitch
+                android:id="@+id/switch_blur"
+                style="@style/PrefSwitch"
+                android:contentDescription="@string/settings_blur" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/row_floating_dock"
+            style="@style/PrefRow">
+
+            <ImageView
+                style="@style/PrefIcon"
+                android:src="@drawable/ic_dock" />
+
+            <LinearLayout style="@style/PrefTexts">
+
+                <TextView
+                    style="@style/PrefTitle"
+                    android:text="@string/settings_floating_dock" />
+            </LinearLayout>
+
+            <ru.zhenya3415.androidvm.IosSwitch
+                android:id="@+id/switch_floating_dock"
+                style="@style/PrefSwitch"
+                android:contentDescription="@string/settings_floating_dock" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/row_liquid_glass"
+            style="@style/PrefRow">
+
+            <ImageView
+                style="@style/PrefIcon"
+                android:src="@drawable/ic_glass" />
+
+            <LinearLayout style="@style/PrefTexts">
+
+                <TextView
+                    style="@style/PrefTitle"
+                    android:text="@string/settings_liquid_glass" />
+            </LinearLayout>
+
+            <ru.zhenya3415.androidvm.IosSwitch
+                android:id="@+id/switch_liquid_glass"
+                style="@style/PrefSwitch"
+                android:contentDescription="@string/settings_liquid_glass" />
+        </LinearLayout>
+
+        <!-- Прозрачность стекла: ползунок как в KernelSU (Miuix Slider), виден только при включённом Liquid Glass -->
+        <LinearLayout
+            android:id="@+id/row_glass_clarity"
+            style="@style/PrefRow"
+            android:clickable="false"
+            android:focusable="false"
+            android:gravity="start"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <ImageView
+                    style="@style/PrefIcon"
+                    android:src="@drawable/ic_blur" />
+
+                <LinearLayout style="@style/PrefTexts">
+
+                    <TextView
+                        style="@style/PrefTitle"
+                        android:text="@string/settings_glass_clarity" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/glass_clarity_value"
+                    style="@style/PrefValue" />
+            </LinearLayout>
+
+            <ru.zhenya3415.androidvm.MiuixSlider
+                android:id="@+id/seek_glass_clarity"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:contentDescription="@string/settings_glass_clarity" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

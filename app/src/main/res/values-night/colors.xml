@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="screen_background">#000000</color>
+    <color name="dock_surface">#1C1C1E</color>
+    <color name="dock_stroke">#1FFFFFFF</color>
+    <color name="dock_pill">#330A84FF</color>
+    <color name="dock_active">#4DA3FF</color>
+    <color name="dock_inactive">#98989F</color>
+    <color name="title_text">#FFFFFF</color>
+    <color name="card_surface">#242424</color>
+    <color name="card_status_surface">#1A3825</color>
+    <color name="card_unsupported_surface">#3F1B1B</color>
+    <color name="card_partial_surface">#3D3115</color>
+    <color name="popup_surface">#2C2C2E</color>
+    <color name="switch_on">#4DA3FF</color>
+    <color name="switch_off">#3A3A3C</color>
+    <color name="card_update_surface">#49454F</color>
+    <color name="row_pressed">#26FFFFFF</color>
+    <color name="slider_track">#3A3A3C</color>
+    <color name="slider_fill">@color/dock_active</color>
+    <color name="slider_thumb">#FFFFFF</color>
+    <color name="slider_dot_on_fill">#80FFFFFF</color>
+    <color name="slider_dot_on_track">#33FFFFFF</color>
+    <color name="separator">#59545458</color>
+    <color name="danger">#FF453A</color>
+</resources>
